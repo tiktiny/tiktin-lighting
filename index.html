@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>בדיקת חישובי תאורה – טיקטין</title>
+<meta name="theme-color" content="#C8102E">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+:root{--red:#C8102E;--red2:#a50d26;--ink:#1f2328;--mut:#5f6670;--line:#d9dce1;--bg:#f3f4f6;--card:#fff;--soft:#fbf3f4;--ok:#1a7f37;--okb:#e8f5ec;--no:#b42318;--nob:#fdecea;--wr:#b45309;--wrb:#fff4e0;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+header{background:#fff;border-bottom:3px solid var(--red);padding:8px 16px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20}
+header img{height:42px;display:block}
+header h1{font-size:19px;margin:0;color:var(--red);line-height:1.25}
+header .ver{color:var(--mut);font-size:12.5px}
+.tools{margin-inline-start:auto;display:flex;gap:6px;align-items:center}
+.tb{height:38px;min-width:38px;border:1px solid var(--line);background:#fff;border-radius:8px;font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 9px;color:var(--ink)}
+.tb:hover{border-color:var(--red);color:var(--red)} .tb.zv{font-size:13px;min-width:56px} .tb.fit{font-size:13.5px}
+#app{max-width:1300px;margin:0 auto;padding:12px 16px 30px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{height:40px;padding:0 18px;border:1px solid var(--line);background:#fff;border-radius:9px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:bold}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:12px;position:sticky;top:61px;z-index:15}
+.btn{height:40px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:0 14px;font:inherit;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--red);color:var(--red)}
+.btn.warn{border-color:#e7c7a0;color:var(--wr)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.pri:hover{background:var(--red2);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.chip{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.chip b{border-radius:8px;padding:3px 10px;font-size:14px}
+.chip .c-ok{background:var(--okb);color:var(--ok)} .chip .c-no{background:var(--nob);color:var(--no)} .chip .c-wr{background:var(--wrb);color:var(--wr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:16.5px;color:var(--red);margin:0 0 10px}
+.grid{display:grid;gap:8px 12px;align-items:end;grid-template-columns:2fr 1fr 1.5fr 1.3fr 1fr 1.2fr}
+label.fl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut);min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:#fff}
+.fl input,.fl select{width:100%;height:38px;border:1px solid #c9cdd3;border-radius:7px;font-size:14.5px;padding:0 8px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(200,16,46,.15);outline:none}
+.drop{border:2px dashed #d6b8bd;border-radius:10px;background:#fffafa;padding:16px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.over{background:#fdecef;border-color:var(--red)}
+.drop b{color:var(--red)}
+.files{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.fr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fcfcfd;font-size:14px}
+.fr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold}
+.fr .st{color:var(--mut);font-size:13px;white-space:nowrap}
+.fr .st.err{color:var(--no)} .fr .st.done{color:var(--ok)}
+.prog{width:120px;height:8px;background:#eceef1;border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.del{width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;color:#888;font-size:15px;flex:none}
+.del:hover{border-color:var(--red);color:var(--red)}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.note-box{background:var(--soft);border:1px solid #f0c9cf;border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:8px}
+.note-box p{margin:3px 0}
+/* טבלת תוצאות */
+.rt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--line);padding:3px 4px;text-align:right;vertical-align:middle}
+.rt th{background:#e8f2fb;font-size:12.5px;line-height:1.25}
+.rt td input,.rt td select,.rt td textarea{width:100%;border:1px solid transparent;border-radius:5px;padding:3px 4px;font-size:13px;background:transparent}
+.rt td input:hover,.rt td select:hover,.rt td textarea:hover{border-color:#c9cdd3;background:#fff}
+.rt td input.n{text-align:center;font-variant-numeric:tabular-nums}
+.rt td textarea{resize:vertical;min-height:28px;line-height:1.3}
+.rt .req{background:#f6f7f9;text-align:center;font-variant-numeric:tabular-nums}
+.rt .src{display:block;font-size:11px;color:var(--mut);padding-inline-start:4px}
+.dec{font-weight:bold;text-align:center;border-radius:6px;padding:4px 2px;font-size:12.5px;cursor:pointer;border:none;width:100%;font-family:inherit}
+.dec.ok{background:var(--okb);color:var(--ok)} .dec.no{background:var(--nob);color:var(--no)} .dec.wr{background:var(--wrb);color:var(--wr)} .dec.na{background:#eef0f3;color:var(--mut)}
+.dec.man{outline:2px dashed currentColor;outline-offset:-3px}
+.bad{color:var(--no);font-weight:bold} .good{color:var(--ok)}
+.empty{color:var(--mut);text-align:center;padding:14px;font-size:14px}
+.sub-h{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.sub-h h3{margin:0;font-size:15.5px;color:var(--red)}
+.sub-h .sp{flex:1}
+/* טבלת דרישות */
+.qt{width:100%;border-collapse:collapse;font-size:14px}
+.qt th,.qt td{border:1px solid var(--line);padding:4px 6px;text-align:right}
+.qt th{background:#e8f2fb}
+.qt input{width:100%;height:32px;border:1px solid #c9cdd3;border-radius:6px;padding:0 6px;font-size:14px}
+.qt input.n{text-align:center}
+.qt input[type=checkbox]{width:18px;height:18px;accent-color:var(--red)}
+.gq{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 12px;margin-bottom:12px}
+/* מסמך לייצוא */
+#doc{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:22px 26px;margin:0 auto;color:#111;font-size:12.5px}
+.dh{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--red);padding-bottom:10px;margin-bottom:12px}
+.dh img{height:50px}.dh .dt{flex:1}.dh h3{margin:0;color:var(--red);font-size:20px}.dh .ds{color:#555;font-size:12.5px}
+#doc h4{color:var(--red);font-size:14.5px;margin:16px 0 6px;border-bottom:1px solid #e3b3bb;padding-bottom:2px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 18px}
+.kv div{border-bottom:1px dotted #ccc;padding:3px 0;display:flex;gap:6px}.kv span{color:#555}
+.dtab{width:100%;border-collapse:collapse;font-size:11.5px}
+.dtab th,.dtab td{border:1px solid #cfd3d8;padding:3px 5px;text-align:right;vertical-align:top}
+.dtab th{background:#e8f2fb}
+.dtab td.c{text-align:center}
+.dtab td.ok{background:#e8f5ec;color:#1a7f37;font-weight:bold;text-align:center}
+.dtab td.no{background:#fdecea;color:#b42318;font-weight:bold;text-align:center}
+.dtab td.wr{background:#fff4e0;color:#b45309;font-weight:bold;text-align:center}
+.dtab td.na{background:#f3f4f6;color:#555;text-align:center}
+.notes{margin:0;padding-inline-start:18px}.notes li{margin:2px 0}
+.ft{margin-top:14px;border-top:1px solid #ddd;padding-top:6px;font-size:11px;color:#777;display:flex;justify-content:space-between}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 18px;border-radius:8px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media (max-width:1000px){
+ .grid,.gq{grid-template-columns:1fr 1fr}
+ header{flex-wrap:wrap} header h1{font-size:16px} .tools{margin-inline-start:0}
+ .bar{position:static} .chip{margin-inline-start:0;width:100%}
+ .rtw{overflow-x:auto} .rt{min-width:980px}
+ .kv{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+ <img id="logo" src="data:image/png;base64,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" alt="טיקטין">
+ <div><h1>בדיקת חישובי תאורה – פנים וחירום</h1><div class="ver" id="ver"></div></div>
+ <div class="tools">
+  <button type="button" class="tb" onclick="zoomBy(-1)" title="הקטנת התצוגה">−</button>
+  <button type="button" class="tb zv" id="zv" onclick="zoomSet(1)" title="חזרה לגודל רגיל">100%</button>
+  <button type="button" class="tb" onclick="zoomBy(1)" title="הגדלת התצוגה">+</button>
+  <button type="button" class="tb fit" onclick="zoomFit()" title="התאמה לרוחב המסך">⤢ התאמה למסך</button>
+ </div>
+</header>
+
+<div id="app">
+ <nav class="tabs"><button type="button" data-v="main" class="on">📋 בדיקת דוח</button><button type="button" data-v="req">📏 טבלת דרישות</button></nav>
+ <div class="bar">
+  <button type="button" class="btn" onclick="saveFile()" title="שמירת הבדיקה לקובץ במחשב">💾 שמירה</button>
+  <button type="button" class="btn" onclick="$('openf').click()" title="פתיחת בדיקה שנשמרה">📂 פתיחה</button>
+  <input type="file" id="openf" accept=".json" hidden>
+  <button type="button" class="btn warn" id="resetBtn" onclick="resetAll()" title="ניקוי הבדיקה (טבלת הדרישות נשמרת)">↺ איפוס</button>
+  <button type="button" class="btn" onclick="exportExcel()">📊 Excel</button>
+  <button type="button" class="btn" onclick="exportWord()">📝 Word</button>
+  <button type="button" class="btn" onclick="exportPDF()">📄 PDF</button>
+  <div class="chip" id="chip"></div>
+ </div>
+
+ <section id="vMain">
+  <div class="card">
+   <h2>פרטי הבדיקה</h2>
+   <div class="grid">
+    <label class="fl">שם הפרויקט<input id="p_name"></label>
+    <label class="fl">מספר פרויקט<input id="p_num"></label>
+    <label class="fl">מגיש החישוב (קבלן / ספק)<input id="p_sub"></label>
+    <label class="fl">בודק<input id="p_by"></label>
+    <label class="fl">תאריך<input id="p_date" type="date"></label>
+    <label class="fl">קוד משרדי<input id="p_code" type="password" autocomplete="off" placeholder="לקריאת הדוח"></label>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2>דוחות החישוב</h2>
+   <div class="drop" id="drop">גוררים לכאן קובצי PDF של חישוב תאורה (רגילה וחירום) – או <b>לוחצים לבחירה</b><br><small>DIALux, Relux, AGi32, Calculux, LiteStar או כל תוכנה אחרת · אפשר כמה קבצים יחד</small></div>
+   <input type="file" id="pdff" accept="application/pdf,.pdf" multiple hidden>
+   <div class="files" id="files"></div>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button type="button" class="btn pri" id="readBtn" onclick="readAll()">🔎 קריאת הדוחות</button>
+    <button type="button" class="btn" onclick="addRow('normal')">＋ חלל ידני – תאורה רגילה</button>
+    <button type="button" class="btn" onclick="addRow('emergency')">＋ חלל ידני – חירום</button>
+   </div>
+   <p class="hint">הקובץ נקרא על ידי הבינה המלאכותית של המשרד ומתורגם לטבלה. הבדיקה מול הדרישות נעשית כאן בדף, לפי טבלת הדרישות. כל ערך בטבלה ניתן לתיקון ידני, ולחיצה על ההחלטה מאפשרת לקבוע אותה ידנית.</p>
+  </div>
+
+  <div class="card" id="resCard">
+   <h2>תוצאות הבדיקה</h2>
+   <div class="sub-h"><h3>תאורה רגילה</h3><span class="sp"></span></div>
+   <div class="rtw"><table class="rt" id="tN"></table></div>
+   <div class="sub-h"><h3>תאורת חירום</h3><span class="sp"></span></div>
+   <div class="rtw"><table class="rt" id="tE"></table></div>
+   <div class="sub-h"><h3>גופי התאורה בדוח</h3><span class="sp"></span></div>
+   <div class="rtw"><table class="rt" id="tL"></table></div>
+   <div class="note-box" id="findings"></div>
+   <label class="fl" style="margin-top:10px">הערות כלליות לבדיקה<textarea id="p_notes" rows="3" style="border:1px solid #c9cdd3;border-radius:7px;padding:6px 8px;font-size:14px"></textarea></label>
+  </div>
+
+  <div class="card"><h2>מסמך הבדיקה (לייצוא)</h2><div id="doc"></div></div>
+ </section>
+
+ <section id="vReq" hidden>
+  <div class="card">
+   <h2>כללים לכל החללים</h2>
+   <div class="gq">
+    <label class="fl">אחידות מינימלית בתאורה רגילה (Uo)<input id="g_uo" class="n" type="number" step="0.01"></label>
+    <label class="fl">מסירת צבע מינימלית (CRI)<input id="g_cri" type="number"></label>
+    <label class="fl">חירום – ממוצע מינימלי (לוקס)<input id="g_eavg" type="number" step="0.1"></label>
+    <label class="fl">חירום – מינימום (לוקס)<input id="g_emin" type="number" step="0.1"></label>
+    <label class="fl">חירום – יחס מינימום למקסימום 1 חלקי<input id="g_erat" type="number"></label>
+   </div>
+   <h2>דרישות לפי סוג חלל</h2>
+   <table class="qt" id="tQ"></table>
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button type="button" class="btn" onclick="addType()">＋ סוג חלל חדש</button>
+    <button type="button" class="btn warn" onclick="resetReq()">↺ חזרה לטבלת ברירת המחדל</button>
+   </div>
+   <p class="hint">הטבלה נשמרת במחשב הזה ובכל קובץ בדיקה שנשמר. סינוור נבדק רק בחללים שמוגדר להם ערך. חלל שמסומן "לא נבדק" יוצג בדוח כ"לא נדרש".</p>
+  </div>
+ </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<p style="text-align:center;color:#8a96a3;font-size:12px;margin:14px 0 10px">האתר אוסף נתוני שימוש (סוג מכשיר ומיקום משוער), בלי שמות משתמשים.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+const VER='1.0', VDATE='02.12.2026';
+const API='https://wiwdszhdjnzyrbxxakbm.supabase.co/functions/v1/lighting-extract';
+const APIKEY='sb_publishable_uB5C7kIPCY3VlQOrczPpag_rsR1PnBq';
+const CHUNK=8, PAR=3;
+const $=id=>document.getElementById(id);
+const LOGO=()=>$('logo').src;
+$('ver').textContent='גרסה '+VER+' · עודכן '+VDATE;
+
+// ---------- טבלת דרישות ----------
+const DEF_REQ={
+ g:{uo:0.4,cri:80,eavg:10,emin:1,erat:40},
+ types:[
+  {k:'parking',n:'חניון – מקומות חניה ונתיבי נסיעה',em:75,rec:100,ugr:null,chk:true},
+  {k:'ramp_entry',n:'חניון – אזור הכניסה (סוף הרמפה, תחילת האזור המקורה)',em:200,rec:null,ugr:null,chk:true},
+  {k:'ramp',n:'רמפה פתוחה',em:null,rec:null,ugr:null,chk:false},
+  {k:'entrance_lobby',n:'לובי כניסה',em:200,rec:null,ugr:null,chk:true},
+  {k:'lift_lobby',n:'לובי קומתי מול המעליות',em:150,rec:null,ugr:null,chk:true},
+  {k:'floor_lobby',n:'לובי קומתי מחוץ למעליות',em:100,rec:null,ugr:null,chk:true},
+  {k:'corridor',n:'פרוזדורים',em:100,rec:null,ugr:null,chk:true},
+  {k:'stairs',n:'מדרגות',em:100,rec:null,ugr:null,chk:true},
+  {k:'office',n:'משרדים',em:600,rec:null,ugr:18,chk:true},
+  {k:'meeting',n:'חדרי ישיבות',em:600,rec:null,ugr:18,chk:true},
+  {k:'technical',n:'חדרים טכניים (חשמל, תקשורת, משאבות)',em:200,rec:null,ugr:null,chk:true},
+  {k:'toilets',n:'שירותים',em:200,rec:null,ugr:null,chk:true},
+  {k:'refuse',n:'חדר אשפה',em:200,rec:null,ugr:null,chk:true},
+  {k:'storage',n:'מחסנים',em:null,rec:null,ugr:null,chk:false}
+ ]};
+let REQ=clone(DEF_REQ);
+const REQ_KEY='tiktin-light-req-v2';
+try{const r=JSON.parse(localStorage.getItem(REQ_KEY)||'null');if(r&&r.types)REQ=r}catch(e){}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function typeOf(k){return REQ.types.find(t=>t.k===k)}
+function saveReq(){try{localStorage.setItem(REQ_KEY,JSON.stringify(REQ))}catch(e){}}
+
+function drawReq(){
+ ['uo','cri','eavg','emin','erat'].forEach(k=>{const el=$('g_'+k);el.value=REQ.g[k]??'';el.oninput=()=>{REQ.g[k]=num(el.value);saveReq();render()}});
+ const t=$('tQ');
+ t.innerHTML='<tr><th style="width:38%">סוג חלל</th><th>רמת הארה ממוצעת נדרשת (לוקס)</th><th>רמה רצויה (לוקס)</th><th>סינוור מרבי (UGR)</th><th>נבדק</th><th style="width:44px"></th></tr>'+
+ REQ.types.map((r,i)=>`<tr><td><input data-i="${i}" data-f="n" value="${esc(r.n)}"></td><td><input class="n" type="number" data-i="${i}" data-f="em" value="${r.em??''}"></td><td><input class="n" type="number" data-i="${i}" data-f="rec" value="${r.rec??''}"></td><td><input class="n" type="number" data-i="${i}" data-f="ugr" value="${r.ugr??''}"></td><td style="text-align:center"><input type="checkbox" data-i="${i}" data-f="chk" ${r.chk?'checked':''}></td><td><button class="del" type="button" data-del="${i}" title="מחיקת סוג החלל">✕</button></td></tr>`).join('');
+ t.querySelectorAll('input').forEach(el=>el.oninput=el.onchange=()=>{const r=REQ.types[+el.dataset.i],f=el.dataset.f;r[f]=f==='chk'?el.checked:f==='n'?el.value:num(el.value);saveReq();render()});
+ t.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{REQ.types.splice(+b.dataset.del,1);saveReq();drawReq();render()});
+}
+function addType(){REQ.types.push({k:'u'+Date.now().toString(36),n:'סוג חלל חדש',em:null,rec:null,ugr:null,chk:true});saveReq();drawReq();render()}
+let rqT;function resetReq(){const b=event.target;if(!b.dataset.c){b.dataset.c=1;b.textContent='לחיצה נוספת לאישור';rqT=setTimeout(()=>{b.dataset.c='';b.textContent='↺ חזרה לטבלת ברירת המחדל'},3000);return}
+ clearTimeout(rqT);b.dataset.c='';b.textContent='↺ חזרה לטבלת ברירת המחדל';REQ=clone(DEF_REQ);saveReq();drawReq();render();toast('טבלת הדרישות חזרה לברירת המחדל')}
+
+// ---------- מצב ----------
+let S=blank();
+function blank(){return{proj:{name:'',num:'',sub:'',by:'',date:new Date().toISOString().slice(0,10),notes:''},files:[],rows:[],catalog:[]}}
+let PDFS={}; // קבצים שנבחרו בפעולה הנוכחית (לא נשמרים)
+const PF=['name','num','sub','by','date','notes'];
+PF.forEach(k=>{const el=$('p_'+k);el.addEventListener('input',()=>{S.proj[k]=el.value;autosave();renderDoc()})});
+try{$('p_code').value=localStorage.getItem('tiktin-light-code')||''}catch(e){}
+$('p_code').addEventListener('input',()=>{try{localStorage.setItem('tiktin-light-code',$('p_code').value)}catch(e){}});
+
+// ---------- עזר ----------
+function num(v){if(v===null||v===undefined||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function f(n,d){if(n===null||n===undefined||!isFinite(n))return '';return (+n).toFixed(d).replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1')}
+function norm(s){return String(s||'').replace(/[\s_\-–"'״׳.,()]/g,'').replace(/\d+$/,'').toLowerCase()}
+function uid(){return Math.random().toString(36).slice(2,9)}
+let tT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
+function autosave(){try{localStorage.setItem('tiktin-light',JSON.stringify(S))}catch(e){}}
+
+// ---------- קבצים ----------
+const drop=$('drop');
+drop.onclick=()=>$('pdff').click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files)};
+$('pdff').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+function addFiles(list){
+ [...list].filter(x=>/\.pdf$/i.test(x.name)||x.type==='application/pdf').forEach(file=>{
+  const id=uid();PDFS[id]=file;S.files.push({id,name:file.name,size:file.size,status:'ממתין לקריאה',st:'',done:0,total:0,software:''});
+ });
+ drawFiles();autosave();
+ if($('p_code').value)readAll();else toast('יש להקליד קוד משרדי ואז ללחוץ "קריאת הדוחות"');
+}
+function drawFiles(){
+ $('files').innerHTML=S.files.map(x=>`<div class="fr"><span class="nm" title="${esc(x.name)}">📄 ${esc(x.name)}</span>${x.software?`<span class="st">${esc(x.software)}</span>`:''}${x.total?`<span class="prog"><i style="width:${Math.round(100*x.done/x.total)}%"></i></span>`:''}<span class="st ${x.st}">${esc(x.status)}</span><button class="del" type="button" title="הסרת הקובץ ותוצאותיו" onclick="removeFile('${x.id}')">✕</button></div>`).join('');
+}
+function removeFile(id){S.files=S.files.filter(x=>x.id!==id);S.rows=S.rows.filter(r=>r.fid!==id);S.catalog=S.catalog.filter(c=>c.fid!==id);delete PDFS[id];drawFiles();render();autosave()}
+
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+let busy=false;
+async function readAll(){
+ if(busy)return;
+ const code=$('p_code').value.trim();
+ if(!code){toast('יש להקליד קוד משרדי');$('p_code').focus();return}
+ const todo=S.files.filter(x=>PDFS[x.id]&&x.st!=='done');
+ if(!todo.length){toast(S.files.length?'אין קבצים חדשים לקריאה. לקריאה חוזרת – להסיר ולהוסיף את הקובץ':'לא נבחרו קבצים');return}
+ if(!window.PDFLib){toast('קריאת הדוח דורשת חיבור לאינטרנט');return}
+ busy=true;$('readBtn').disabled=true;
+ for(const x of todo){try{await readFile(x,code)}catch(e){x.status='הקריאה נכשלה: '+(e.message||e);x.st='err';drawFiles()}}
+ busy=false;$('readBtn').disabled=false;autosave();
+}
+async function readFile(x,code){
+ x.status='מכין…';x.st='';drawFiles();
+ const bytes=new Uint8Array(await PDFS[x.id].arrayBuffer());
+ const src=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});
+ const n=src.getPageCount();const parts=[];
+ for(let p=0;p<n;p+=CHUNK){const d=await PDFLib.PDFDocument.create();const idx=[];for(let i=p;i<Math.min(n,p+CHUNK);i++)idx.push(i);
+  (await d.copyPages(src,idx)).forEach(pg=>d.addPage(pg));parts.push({first:p+1,data:b64(await d.save())})}
+ x.total=parts.length;x.done=0;x.status=`קורא ${n} עמודים…`;drawFiles();
+ const res=[],errs=[];let next=0;
+ async function worker(){while(next<parts.length){const pt=parts[next++];
+  try{res.push(await callApi(pt,code))}catch(e){errs.push(`עמודים ${pt.first}–${Math.min(n,pt.first+CHUNK-1)}: ${e.message||e}`)}
+  x.done++;drawFiles()}}
+ await Promise.all(Array.from({length:Math.min(PAR,parts.length)},worker));
+ merge(x,res);
+ const cnt=S.rows.filter(r=>r.fid===x.id).length;
+ if(errs.length&&!res.length){x.status='הקריאה נכשלה – '+errs[0];x.st='err'}
+ else if(errs.length){x.status=`נקראו ${cnt} חללים · חלק מהעמודים לא נקראו (${errs.join(' ; ')})`;x.st='err'}
+ else{x.status=`נקראו ${cnt} חללים`;x.st='done'}
+ drawFiles();render();autosave();
+}
+async function callApi(pt,code,tries=0){
+ let r;
+ try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':APIKEY,'x-office-code':code},body:JSON.stringify({pdf:pt.data,first_page:pt.first})})}
+ catch(e){if(tries<2){await new Promise(s=>setTimeout(s,4000));return callApi(pt,code,tries+1)}throw new Error('אין חיבור לשרת')}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(r.status===429&&tries<2){await new Promise(s=>setTimeout(s,20000));return callApi(pt,code,tries+1)}
+ if(r.status>=500&&tries<1){await new Promise(s=>setTimeout(s,5000));return callApi(pt,code,tries+1)}
+ if(!r.ok)throw new Error((j&&j.error)||('שגיאה '+r.status));
+ return j;
+}
+// מיזוג תוצאות החלקים של קובץ אחד
+function merge(x,res){
+ const sw=res.map(r=>r.software).filter(Boolean);if(sw.length)x.software=sw[0];
+ if(!S.proj.name){const pj=res.map(r=>r.project).filter(Boolean)[0];if(pj){S.proj.name=pj;$('p_name').value=pj}}
+ res.forEach(r=>(r.luminaire_catalog||[]).forEach(c=>{if(!S.catalog.some(o=>sameLum(o,c)&&o.fid===x.id))S.catalog.push({...c,fid:x.id})}));
+ const seen=new Set(S.rows.filter(r=>r.fid===x.id).map(keyOf));
+ res.forEach(r=>(r.spaces||[]).forEach(s=>{
+  const row={id:uid(),fid:x.id,file:x.name,kind:s.kind==='emergency'?'emergency':'normal',name:s.name||'',page:s.page,type:typeOf(s.space_type)?s.space_type:'other',
+   lum:(s.luminaires||[]).map(l=>(l.qty?l.qty+' × ':'')+(l.model||'')).join(' ; '),lumRaw:s.luminaires||[],lumens:'',
+   avg:num(s.avg),min:num(s.min),max:num(s.max),uo:num(s.min_avg),mm:num(s.min_max),ugr:num(s.ugr),area:num(s.area),note:s.note||'',dec:'auto'};
+  row.lumens=lumensText(row.lumRaw);
+  const k=keyOf(row);if(seen.has(k))return;seen.add(k);S.rows.push(row);
+ }));
+}
+function keyOf(r){return r.kind+'|'+norm(r.name)+'|'+(r.avg==null?'':Math.round(r.avg*10))}
+function codeOf(c){const m=String((c.code||'')+' '+(c.model||'')).match(/\d{7,8}/);return m?m[0].slice(0,7):''}
+function sameLum(a,b){const ca=codeOf(a),cb=codeOf(b);if(ca&&cb)return ca===cb;return norm(a.model)===norm(b.model)}
+function findCat(l){return S.catalog.find(c=>sameLum(c,l)&&c.lumens)||S.catalog.find(c=>sameLum(c,l))}
+function lumensText(list){return list.map(l=>{const lm=l.lumens||(findCat(l)||{}).lumens;return lm?f(lm,0):'—'}).join(' ; ')}
+
+// ---------- בדיקה ----------
+function evalRow(r){
+ const g=REQ.g,res={dec:'',cls:'',notes:[],reqAvg:'',reqU:''};
+ if(r.kind==='normal'){
+  const t=typeOf(r.type);
+  res.reqU=g.uo!=null?'≥ '+f(g.uo,2):'';
+  if(!t){res.dec='סוג לא מוגדר';res.cls='wr';res.notes.push('יש לבחור סוג חלל');res.reqU='';return fin(r,res)}
+  if(!t.chk){res.dec='לא נדרש';res.cls='na';res.reqU='';return fin(r,res)}
+  res.reqAvg=t.em!=null?'≥ '+f(t.em,0):'';
+  const uo=r.uo!=null?r.uo:(r.avg&&r.min!=null?r.min/r.avg:null);res.uo=uo;
+  let bad=false,miss=false;
+  if(r.avg==null){miss=true;res.notes.push('חסר ממוצע בחישוב')}
+  else if(t.em!=null&&r.avg<t.em){bad=true;res.notes.push(`ממוצע ${f(r.avg,1)} לוקס – מתחת לנדרש ${f(t.em,0)} לוקס`)}
+  else if(t.rec!=null&&r.avg<t.rec)res.notes.push(`מתחת לרצוי (${f(t.rec,0)} לוקס)`);
+  if(g.uo!=null){if(uo==null){miss=true;res.notes.push('חסרה אחידות בחישוב')}else if(uo<g.uo-1e-9){bad=true;res.notes.push(`אחידות ${f(uo,2)} – מתחת ל-${f(g.uo,2)}`)}}
+  if(t.ugr!=null){if(r.ugr==null){miss=true;res.notes.push(`לא הוגש ערך סינוור (נדרש עד ${f(t.ugr,0)})`)}else if(r.ugr>t.ugr){bad=true;res.notes.push(`סינוור ${f(r.ugr,1)} – מעל ${f(t.ugr,0)}`)}}
+  if(g.cri!=null)(r.lumRaw||[]).forEach(l=>{const c=findCat(l);if(c&&c.cri!=null&&c.cri<g.cri){bad=true;res.notes.push(`CRI ${c.cri} בגוף ${l.model} – מתחת ל-${g.cri}`)}});
+  res.dec=bad?'לא מאושר':miss?'חסר נתון':'מאושר';res.cls=bad?'no':miss?'wr':'ok';
+ }else{
+  res.reqAvg=g.eavg!=null?'≥ '+f(g.eavg,1):'';
+  res.reqU=(g.emin!=null?'מינ׳ ≥ '+f(g.emin,1):'')+(g.erat?` · 1/${g.erat}`:'');
+  // יחס מדויק מהמינימום והמקסימום (היחס בדוח לרוב מעוגל ל-2 ספרות)
+  const mm=(r.max&&r.min!=null)?r.min/r.max:r.mm;res.uo=mm;
+  let bad=false,miss=false;
+  if(r.avg==null){miss=true;res.notes.push('חסר ממוצע')}else if(g.eavg!=null&&r.avg<g.eavg){bad=true;res.notes.push(`ממוצע ${f(r.avg,2)} לוקס – מתחת ל-${f(g.eavg,1)} לוקס`)}
+  if(r.min==null){miss=true;res.notes.push('חסר מינימום')}else if(g.emin!=null&&r.min<g.emin){bad=true;res.notes.push(`מינימום ${f(r.min,2)} לוקס – מתחת ל-${f(g.emin,1)} לוקס`)}
+  if(g.erat){if(mm==null){miss=true;res.notes.push('חסר יחס מינימום/מקסימום')}else if(mm<1/g.erat-1e-9){bad=true;res.notes.push(`יחס מינ׳/מקס׳ ${mm>0?'1/'+Math.round(1/mm):'0'} – גרוע מ-1/${g.erat}`)}}
+  res.dec=bad?'לא מאושר':miss?'חסר נתון':'מאושר';res.cls=bad?'no':miss?'wr':'ok';
+ }
+ return fin(r,res);
+}
+function fin(r,res){
+ if(r.dec==='ok'){res.dec='מאושר';res.cls='ok';res.man=true}else if(r.dec==='no'){res.dec='לא מאושר';res.cls='no';res.man=true}
+ res.noteText=[...res.notes,r.note].filter(Boolean).join('. ');
+ return res;
+}
+function findings(){
+ const out=[];
+ const N=S.rows.filter(r=>r.kind==='normal'),E=S.rows.filter(r=>r.kind==='emergency');
+ const en=new Set(E.map(r=>norm(r.name)));
+ const noE=N.filter(r=>{const t=typeOf(r.type);return t&&t.chk&&!en.has(norm(r.name))&&!E.some(e=>e.type===r.type&&r.type!=='other')});
+ if(N.length&&E.length===0)out.push('לא הוגש חישוב תאורת חירום.');
+ else if(noE.length)out.push('לא נמצא חישוב חירום לחללים: '+[...new Set(noE.map(r=>r.name))].join(', ')+'.');
+ if(E.length&&!N.length)out.push('לא הוגש חישוב תאורה רגילה.');
+ const und=S.rows.filter(r=>r.kind==='normal'&&!typeOf(r.type));if(und.length)out.push('חללים בלי סוג מוגדר (יש לבחור סוג): '+und.map(r=>r.name).join(', ')+'.');
+ const lowCri=S.catalog.filter(c=>c.cri!=null&&REQ.g.cri!=null&&c.cri<REQ.g.cri);if(lowCri.length)out.push('גופים עם מסירת צבע נמוכה מ-'+REQ.g.cri+': '+lowCri.map(c=>c.model).join(', ')+'.');
+ const usedN=c=>S.rows.some(r=>r.kind==='normal'&&(r.lumRaw||[]).some(l=>sameLum(l,c)));
+ const noCri=S.catalog.filter(c=>c.cri==null&&usedN(c));if(noCri.length)out.push('לא צוין CRI לגופים: '+noCri.map(c=>c.model).join(', ')+'.');
+ return out;
+}
+
+// ---------- תצוגה ----------
+const COLS_N='<colgroup><col style="width:13%"><col style="width:12%"><col style="width:15%"><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col><col style="width:30px"></colgroup>';
+function typeSel(r){return `<select data-id="${r.id}" data-f="type">${REQ.types.map(t=>`<option value="${t.k}" ${t.k===r.type?'selected':''}>${esc(t.n)}</option>`).join('')}<option value="other" ${typeOf(r.type)?'':'selected'}>— סוג לא מוגדר —</option></select>`}
+function inp(r,fld,cls,val){return `<input class="${cls||''}" data-id="${r.id}" data-f="${fld}" value="${esc(val!==undefined?val:(r[fld]??''))}">`}
+function rowHtml(r){
+ const e=evalRow(r),N=r.kind==='normal';
+ const uoCell=N?inp(r,'uo','n',r.uo!=null?f(r.uo,2):(e.uo!=null?f(e.uo,2):'')):`<b class="src" style="text-align:center;font-size:13px;color:inherit">${e.uo!=null?(e.uo>0?'1/'+Math.round(1/e.uo):'0'):'—'}</b><input class="n" data-id="${r.id}" data-f="max" value="${r.max!=null?f(r.max,1):''}" title="רמת הארה מרבית (לוקס)" placeholder="מקס׳">`;
+ return `<tr><td>${inp(r,'name')}<span class="src">${esc(r.file||'הוזן ידנית')}${r.page?' · עמ׳ '+r.page:''}</span></td><td>${N?typeSel(r):'<span class="src">חירום</span>'}</td>
+ <td><textarea data-id="${r.id}" data-f="lum" rows="1">${esc(r.lum)}</textarea></td><td>${inp(r,'lumens','n')}</td>
+ <td class="req">${esc(e.reqU)}</td><td class="req">${esc(e.reqAvg)}</td><td>${uoCell}</td><td>${inp(r,'avg','n',r.avg!=null?f(r.avg,2):'')}</td>
+ <td>${N?inp(r,'min','n',r.min!=null?f(r.min,1):''):inp(r,'min','n',r.min!=null?f(r.min,2):'')}</td>
+ <td style="white-space:normal"><button type="button" class="dec ${e.cls} ${e.man?'man':''}" data-dec="${r.id}" title="לחיצה: מעבר בין אוטומטי / מאושר / לא מאושר">${e.dec}${e.man?' ✋':''}</button><textarea data-id="${r.id}" data-f="note" rows="1" placeholder="הערות">${esc(e.notes.length?e.notes.join('. ')+(r.note?'. ':''):'')}${esc(r.note)}</textarea></td>
+ <td><button class="del" type="button" data-rm="${r.id}" title="מחיקת השורה">✕</button></td></tr>`;
+}
+function head(N){return COLS_N+`<tr><th>חלל</th><th>סוג חלל</th><th>סוג / דגם גוף</th><th>תפוקת אור (lm)</th><th>${N?'אחידות נדרשת':'מינ׳ ויחס נדרשים'}</th><th>ממוצע נדרש (lx)</th><th>${N?'אחידות מתקבלת':'מינ׳/מקס׳ מתקבל'}</th><th>ממוצע מתקבל (lx)</th><th>${N?'מינימום (lx)':'מינימום מתקבל (lx)'}</th><th>החלטה והערות</th><th></th></tr>`}
+function render(){
+ const N=S.rows.filter(r=>r.kind==='normal'),E=S.rows.filter(r=>r.kind==='emergency');
+ $('tN').innerHTML=head(true)+(N.length?N.map(rowHtml).join(''):'<tr><td colspan="11" class="empty">עוד אין חללים – מעלים דוח או מוסיפים חלל ידני</td></tr>');
+ $('tE').innerHTML=head(false)+(E.length?E.map(rowHtml).join(''):'<tr><td colspan="11" class="empty">עוד אין חישובי חירום</td></tr>');
+ $('tL').innerHTML='<colgroup><col style="width:34%"><col style="width:14%"><col style="width:12%"><col style="width:10%"><col style="width:10%"><col></colgroup><tr><th>דגם</th><th>מק״ט</th><th>שטף אור (lm)</th><th>הספק (W)</th><th>CRI</th><th>בדיקת מסירת צבע</th></tr>'+
+  (S.catalog.length?S.catalog.map(c=>{const used=S.rows.some(r=>r.kind==='normal'&&(r.lumRaw||[]).some(l=>sameLum(l,c)));const ok=!used?'<span class="src">גוף חירום / לא בשימוש בתאורה רגילה</span>':c.cri==null?'<span class="bad">לא צוין</span>':(REQ.g.cri!=null&&c.cri<REQ.g.cri?`<span class="bad">נמוך מ-${REQ.g.cri}</span>`:'<span class="good">תקין</span>');return `<tr><td>${esc(c.model)}</td><td>${esc(c.code||'')}</td><td class="req">${f(c.lumens,0)}</td><td class="req">${f(c.watts,1)}</td><td class="req">${c.cri??''}</td><td>${ok}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">לא נמצאו נתוני גופים</td></tr>');
+ const fd=findings();$('findings').innerHTML=fd.length?'<b>ממצאים כלליים:</b>'+fd.map(x=>`<p>• ${esc(x)}</p>`).join(''):'<b>ממצאים כלליים:</b> <span class="good">אין</span>';
+ const ev=S.rows.map(evalRow),c={ok:0,no:0,wr:0};ev.forEach(e=>{if(c[e.cls]!=null)c[e.cls]++});
+ $('chip').innerHTML=S.rows.length?`<b class="c-ok">מאושר ${c.ok}</b><b class="c-no">לא מאושר ${c.no}</b>${c.wr?`<b class="c-wr">חסר / לא מוגדר ${c.wr}</b>`:''}`:'';
+ renderDoc();
+ document.querySelectorAll('.rt textarea').forEach(grow);
+}
+function grow(t){t.style.height='auto';t.style.height=Math.max(28,t.scrollHeight+2)+'px'}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('.rt textarea'))grow(e.target)});
+// עריכה בטבלאות
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.id)return;upd(el,true)});
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.id||el.tagName==='SELECT')return;upd(el,false)});
+function upd(el,redraw){
+ const r=S.rows.find(x=>x.id===el.dataset.id);if(!r)return;const fl=el.dataset.f;
+ if(fl==='note'){const e=evalRow({...r,note:'',dec:'auto'});const auto=e.notes.length?e.notes.join('. ')+'. ':'';let v=el.value;if(auto&&v.startsWith(auto))v=v.slice(auto.length);else if(e.notes.length&&v.startsWith(e.notes.join('. ')))v=v.slice(e.notes.join('. ').length);r.note=v.trim()}
+ else if(['avg','min','max','uo','mm','ugr'].includes(fl))r[fl]=num(el.value);
+ else if(fl==='lum'){r.lum=el.value;r.lumRaw=r.lumRaw&&r.lumRaw.length?r.lumRaw:[]}
+ else r[fl]=el.value;
+ autosave();if(redraw&&fl!=='note'&&fl!=='name'&&fl!=='lum'&&fl!=='lumens')render();else renderDoc();
+}
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-dec]');if(d){const r=S.rows.find(x=>x.id===d.dataset.dec);r.dec=r.dec==='auto'?'ok':r.dec==='ok'?'no':'auto';autosave();render();return}
+ const m=e.target.closest('[data-rm]');if(m){S.rows=S.rows.filter(x=>x.id!==m.dataset.rm);autosave();render()}
+});
+function addRow(kind){S.rows.push({id:uid(),fid:'',file:'',kind,name:kind==='normal'?'חלל חדש':'חלל חדש – חירום',page:null,type:'other',lum:'',lumRaw:[],lumens:'',avg:null,min:null,max:null,uo:null,mm:null,ugr:null,area:null,note:'',dec:'auto'});autosave();render()}
+
+// ---------- מסמך ----------
+function docTable(list,N){
+ if(!list.length)return '<p style="color:#666">לא הוגש.</p>';
+ return `<table class="dtab"><tr><th>חלל</th><th>סוג חלל</th><th>סוג / דגם גוף</th><th>תפוקת אור (lm)</th><th>${N?'אחידות נדרשת':'מינ׳ ויחס נדרשים'}</th><th>ממוצע נדרש (lx)</th><th>${N?'אחידות מתקבלת':'מינ׳/מקס׳ מתקבל'}</th><th>ממוצע מתקבל (lx)</th>${N?'':'<th>מינימום מתקבל (lx)</th>'}<th>החלטה</th><th>הערות</th></tr>`+
+ list.map(r=>{const e=evalRow(r),t=typeOf(r.type);const u=N?(e.uo!=null?f(e.uo,2):''):(e.uo!=null?(e.uo>0?'1/'+Math.round(1/e.uo):'0'):'');
+  return `<tr><td>${esc(r.name)}${r.page?`<br><small style="color:#777">עמ׳ ${r.page}</small>`:''}</td><td>${N?esc(t?t.n:'לא מוגדר'):'חירום'}</td><td>${esc(r.lum)}</td><td class="c">${esc(r.lumens)}</td><td class="c">${esc(e.reqU)}</td><td class="c">${esc(e.reqAvg)}</td><td class="c">${u}</td><td class="c">${r.avg!=null?f(r.avg,2):''}</td>${N?'':`<td class="c">${r.min!=null?f(r.min,2):''}</td>`}<td class="${e.cls}">${e.dec}</td><td>${esc(e.noteText)}</td></tr>`}).join('')+'</table>';
+}
+function renderDoc(){
+ const p=S.proj,N=S.rows.filter(r=>r.kind==='normal'),E=S.rows.filter(r=>r.kind==='emergency');
+ const ev=S.rows.map(evalRow),no=ev.filter(e=>e.cls==='no').length,wr=ev.filter(e=>e.cls==='wr').length;
+ const sum=!S.rows.length?'':no||wr?`<b style="color:#b42318">החישוב אינו מאושר</b> – ${no} חללים לא עומדים בדרישות${wr?`, ${wr} חללים עם נתון חסר או סוג לא מוגדר`:''}.`:'<b style="color:#1a7f37">החישוב מאושר</b> – כל החללים עומדים בדרישות.';
+ const fd=findings(),sw=[...new Set(S.files.map(x=>x.software).filter(Boolean))];
+ const g=REQ.g;
+ $('doc').innerHTML=`<div class="dh"><img src="${LOGO()}" alt="טיקטין"><div class="dt"><h3>בדיקת חישוב תאורה – פנים וחירום</h3><div class="ds">טיקטין תכנון חשמל (2003) בע״מ</div></div></div>
+ <div class="kv"><div><span>פרויקט:</span><b>${esc(p.name)}</b></div><div><span>מספר פרויקט:</span>${esc(p.num)}</div><div><span>תאריך:</span>${esc(p.date?p.date.split('-').reverse().join('.'):'')}</div>
+ <div><span>מגיש החישוב:</span>${esc(p.sub)}</div><div><span>בודק:</span>${esc(p.by)}</div><div><span>תוכנת החישוב:</span>${esc(sw.join(', '))}</div></div>
+ <div class="kv" style="grid-template-columns:1fr;margin-top:4px"><div><span>קבצים שנבדקו:</span>${esc(S.files.map(x=>x.name).join(' ; '))}</div></div>
+ ${sum?`<h4>סיכום</h4><p style="margin:4px 0">${sum}</p>`:''}
+ <h4>תאורה רגילה</h4>${docTable(N,true)}
+ <h4>תאורת חירום</h4>${docTable(E,false)}
+ ${fd.length||p.notes?`<h4>הערות</h4><ul class="notes">${fd.map(x=>`<li>${esc(x)}</li>`).join('')}${p.notes?p.notes.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join(''):''}</ul>`:''}
+ <h4>בסיס הבדיקה</h4><ul class="notes"><li>תאורה רגילה: אחידות (מינימום חלקי ממוצע) ${f(g.uo,2)} לפחות בכל החללים; מסירת צבע CRI ${g.cri} לפחות בכל הגופים; רמת הארה ממוצעת לפי סוג החלל; סינוור – רק בחללים שמוגדר להם ערך.</li><li>תאורת חירום: ממוצע ${f(g.eavg,1)} לוקס לפחות, מינימום ${f(g.emin,1)} לוקס, יחס מינימום למקסימום 1/${g.erat} לפחות.</li></ul>
+ <div class="ft"><span>טיקטין תכנון חשמל (2003) בע״מ</span><span>בדיקת חישובי תאורה · גרסה ${VER}</span></div>`;
+}
+
+// ---------- שמירה ופתיחה ----------
+function fname(ext){return ('בדיקת חישוב תאורה '+(S.proj.name||'')).trim().replace(/[\\/:*?"<>|]/g,'')+'.'+ext}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function saveFile(){dl(new Blob([JSON.stringify({app:'tiktin-lighting',ver:VER,state:S,req:REQ},null,1)],{type:'application/json'}),fname('json'));toast('הקובץ נשמר')}
+$('openf').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;
+ try{const j=JSON.parse(await fl.text());if(!j.state)throw 0;S=j.state;if(j.req)REQ=j.req,saveReq();S.files.forEach(x=>{if(x.st!=='done'&&x.st!=='err'){x.status='לא נקרא';x.st=''}});apply();toast('הבדיקה נפתחה')}catch(er){toast('הקובץ אינו קובץ בדיקה תקין')}};
+function apply(){PF.forEach(k=>$('p_'+k).value=S.proj[k]||'');drawFiles();drawReq();render();autosave()}
+let rT;function resetAll(){const b=$('resetBtn');if(!b.dataset.c){b.dataset.c=1;b.textContent='לחיצה נוספת לאישור האיפוס';rT=setTimeout(()=>{b.dataset.c='';b.textContent='↺ איפוס'},3000);return}
+ clearTimeout(rT);b.dataset.c='';b.textContent='↺ איפוס';S=blank();PDFS={};apply();toast('הבדיקה אופסה')}
+
+// ---------- ייצוא ----------
+function sheetRows(list,N){
+ const h=['חלל','עמוד','קובץ','סוג חלל','סוג / דגם גוף','תפוקת אור (lm)',N?'אחידות נדרשת':'מינימום ויחס נדרשים','ממוצע נדרש (lx)',N?'אחידות מתקבלת':'מינ׳/מקס׳ מתקבל','ממוצע מתקבל (lx)','מינימום מתקבל (lx)','מקסימום (lx)'].concat(N?['סינוור']:[]).concat(['החלטה','הערות']);
+ return [h].concat(list.map(r=>{const e=evalRow(r),t=typeOf(r.type);return [r.name,r.page||'',r.file||'הוזן ידנית',N?(t?t.n:'לא מוגדר'):'חירום',r.lum,r.lumens,e.reqU,e.reqAvg,e.uo!=null?+e.uo.toFixed(3):'',r.avg??'',r.min??'',r.max??''].concat(N?[r.ugr??'']:[]).concat([e.dec,e.noteText])}));
+}
+function exportExcel(){
+ if(!window.XLSX){toast('ייצוא Excel דורש חיבור לאינטרנט');return}
+ const p=S.proj,wb=XLSX.utils.book_new();
+ const head=[['בדיקת חישוב תאורה – טיקטין תכנון חשמל (2003) בע״מ'],['פרויקט',p.name,'מספר פרויקט',p.num,'תאריך',p.date],['מגיש החישוב',p.sub,'בודק',p.by],[]];
+ const mk=(rows,w)=>{const s=XLSX.utils.aoa_to_sheet(rows);s['!cols']=w.map(x=>({wch:x}));s['!views']=[{RTL:true}];return s};
+ const W=[26,6,22,24,30,12,14,12,12,12,12,10,9,12,48];
+ XLSX.utils.book_append_sheet(wb,mk(head.concat(sheetRows(S.rows.filter(r=>r.kind==='normal'),true)),W),'תאורה רגילה');
+ XLSX.utils.book_append_sheet(wb,mk(head.concat(sheetRows(S.rows.filter(r=>r.kind==='emergency'),false)),W),'תאורת חירום');
+ XLSX.utils.book_append_sheet(wb,mk(head.concat([['דגם','מק״ט','שטף אור (lm)','הספק (W)','CRI']]).concat(S.catalog.map(c=>[c.model,c.code||'',c.lumens??'',c.watts??'',c.cri??''])),[36,14,12,10,8]),'גופי תאורה');
+ XLSX.utils.book_append_sheet(wb,mk(head.concat([['ממצאים כלליים']]).concat(findings().map(x=>[x])).concat(p.notes?[[],['הערות הבודק']].concat(p.notes.split('\n').map(x=>[x])):[]),[110]),'ממצאים');
+ wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,fname('xlsx'));toast('קובץ Excel הורד');
+}
+function exportWord(){
+ const body=$('doc').innerHTML.replace(/<img[^>]*>/,'<img src="logo.png" width="170" height="73">');
+ const css=`body{font-family:Arial;direction:rtl;font-size:10pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3px 4px;text-align:right;vertical-align:top;font-size:9pt}th{background:#e8f2fb}h3{color:#C8102E;margin:0}h4{color:#C8102E;border-bottom:1px solid #e3b3bb;margin:12px 0 4px}.c{text-align:center}.ok{background:#e8f5ec;color:#1a7f37;font-weight:bold;text-align:center}.no{background:#fdecea;color:#b42318;font-weight:bold;text-align:center}.wr{background:#fff4e0;color:#b45309;font-weight:bold;text-align:center}.na{background:#f3f4f6;text-align:center}.kv div{margin:2px 0}.ds{color:#555}.ft{color:#777;font-size:8pt;border-top:1px solid #ddd}`;
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="he" dir="rtl"><head><meta charset="utf-8"><style>${css}@page Section1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:1.4cm}div.Section1{page:Section1}</style></head><body dir="rtl" lang="he"><div class="Section1">${body}</div></body></html>`;
+ const B='----=_tiktin_boundary',enc=s=>btoa(unescape(encodeURIComponent(s)));
+ let mht=`MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${B}"; type="text/html"\r\n\r\n--${B}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/doc.htm\r\n\r\n${enc(html)}\r\n`;
+ mht+=`--${B}\r\nContent-Type: image/png\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/logo.png\r\n\r\n${LOGO().split(',')[1]}\r\n--${B}--`;
+ dl(new Blob([mht],{type:'application/msword'}),fname('doc'));toast('קובץ Word הורד');
+}
+async function exportPDF(){
+ if(!window.html2pdf){toast('ייצוא PDF דורש חיבור לאינטרנט');return}
+ toast('מכין PDF…');const app=$('app'),z=app.style.zoom;app.style.zoom=1;
+ const node=$('doc').cloneNode(true);node.style.boxShadow='none';node.style.border='none';node.style.width='1120px';
+ const hold=document.createElement('div');hold.style.cssText='position:fixed;left:-14000px;top:0;width:1120px;background:#fff';hold.appendChild(node);document.body.appendChild(hold);
+ try{await html2pdf().set({margin:[7,7,7,7],filename:fname('pdf'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,useCORS:true,windowWidth:1120},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4']}}).from(node).save();toast('קובץ PDF הורד')}
+ catch(e){toast('ייצוא PDF נכשל')}
+ finally{hold.remove();app.style.zoom=z}
+}
+
+// ---------- לשוניות וזום ----------
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('vMain').hidden=b.dataset.v!=='main';$('vReq').hidden=b.dataset.v!=='req'});
+let Z=1;
+function zoomSet(z){Z=Math.max(.5,Math.min(2,Math.round(z*100)/100));$('app').style.zoom=Z;$('zv').textContent=Math.round(Z*100)+'%';try{localStorage.setItem('tiktin-light-z',Z)}catch(e){}}
+function zoomBy(d){zoomSet(Z+d*0.1)}
+function zoomFit(){zoomSet((document.documentElement.clientWidth-8)/1300)}
+
+// ---------- הפעלה ----------
+try{const s=JSON.parse(localStorage.getItem('tiktin-light')||'null');if(s&&s.rows){S=s;S.files.forEach(x=>{if(x.st!=='done'&&x.st!=='err'){x.status='לא נקרא – יש לבחור את הקובץ שוב';x.st=''}})}}catch(e){}
+apply();
+try{const z=parseFloat(localStorage.getItem('tiktin-light-z'));if(z)zoomSet(z)}catch(e){}
+// לבדיקות: טעינת תוצאת קריאה מוכנה במקום קריאה לשרת
+window.__loadExtraction=(name,res)=>{const id=uid();S.files.push({id,name,status:'',st:'done',done:1,total:1,software:''});const x=S.files[S.files.length-1];merge(x,[res]);x.status=`נקראו ${S.rows.filter(r=>r.fid===id).length} חללים`;drawFiles();render();autosave()};
+</script>
+<script src="https://tiktiny.github.io/tiktin-tools/track.js" defer></script>
+</body>
+</html>
