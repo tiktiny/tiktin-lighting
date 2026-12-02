@@ -141,7 +141,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0
     <label class="fl">מגיש החישוב (קבלן / ספק)<input id="p_sub"></label>
     <label class="fl">בודק<input id="p_by"></label>
     <label class="fl">תאריך<input id="p_date" type="date"></label>
-    <label class="fl">קוד משרדי<input id="p_code" type="password" autocomplete="off" placeholder="לקריאת הדוח"></label>
+    <label class="fl">קוד משרדי (לא חובה)<input id="p_code" type="password" autocomplete="off" placeholder="לבינה המלאכותית של המשרד"></label>
    </div>
   </div>
 
@@ -152,10 +152,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0
    <div class="files" id="files"></div>
    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
     <button type="button" class="btn pri" id="readBtn" onclick="readAll()">🔎 קריאת הדוחות</button>
+    <button type="button" class="btn" onclick="claudeCopy()" title="למי שיש מנוי קלוד: מעתיק הנחיה ופותח את קלוד; מצרפים שם את הדוח ומדביקים כאן את התשובה">🤖 קריאה בעזרת מנוי קלוד</button>
     <button type="button" class="btn" onclick="addRow('normal')">＋ חלל ידני – תאורה רגילה</button>
     <button type="button" class="btn" onclick="addRow('emergency')">＋ חלל ידני – חירום</button>
    </div>
-   <p class="hint">הקובץ נקרא על ידי הבינה המלאכותית של המשרד ומתורגם לטבלה. הבדיקה מול הדרישות נעשית כאן בדף, לפי טבלת הדרישות. כל ערך בטבלה ניתן לתיקון ידני, ולחיצה על ההחלטה מאפשרת לקבוע אותה ידנית.</p>
+   <div class="note-box" id="cl_box" hidden>
+    <p><b>קריאה בעזרת מנוי קלוד:</b> 1. בקלוד שנפתח – מצרפים את קובץ ה-PDF ומדביקים את ההנחיה (Ctrl+V) ושולחים. 2. מעתיקים את כל התשובה ומדביקים כאן. 3. לוחצים "הוספה לבדיקה".</p>
+    <textarea id="cl_prompt" hidden rows="3" style="width:100%;margin:4px 0"></textarea>
+    <label class="fl">שם הקובץ שנקרא<input id="cl_name" placeholder="למשל: חישוב חירום – ניסקו"></label>
+    <textarea id="cl_ans" rows="4" placeholder="הדבקת התשובה של קלוד" style="width:100%;margin-top:6px;border:1px solid #c9cdd3;border-radius:7px;padding:6px 8px;font-size:13px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn pri" onclick="claudePaste()">➕ הוספה לבדיקה</button><button type="button" class="btn" onclick="$('cl_box').hidden=true">סגירה</button></div>
+   </div>
+   <p class="hint">הקריאה הרגילה נעשית כאן בדפדפן מתוך טקסט הדוח, בלי בינה מלאכותית – מתאימה לדוחות AGi32 וחלק מדוחות DIALux ו-Relux. דוח סרוק או במבנה אחר: קריאה בעזרת מנוי קלוד, או הזנה ידנית. הבדיקה מול הדרישות נעשית תמיד כאן בדף. כל ערך בטבלה ניתן לתיקון ידני, ולחיצה על ההחלטה מאפשרת לקבוע אותה ידנית.</p>
   </div>
 
   <div class="card" id="resCard">
@@ -201,7 +209,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
-const VER='1.0', VDATE='02.12.2026';
+const VER='1.1', VDATE='02.12.2026';
 const API='https://wiwdszhdjnzyrbxxakbm.supabase.co/functions/v1/lighting-extract';
 const APIKEY='sb_publishable_uB5C7kIPCY3VlQOrczPpag_rsR1PnBq';
 const CHUNK=8, PAR=3;
@@ -276,8 +284,7 @@ function addFiles(list){
  [...list].filter(x=>/\.pdf$/i.test(x.name)||x.type==='application/pdf').forEach(file=>{
   const id=uid();PDFS[id]=file;S.files.push({id,name:file.name,size:file.size,status:'ממתין לקריאה',st:'',done:0,total:0,software:''});
  });
- drawFiles();autosave();
- if($('p_code').value)readAll();else toast('יש להקליד קוד משרדי ואז ללחוץ "קריאת הדוחות"');
+ drawFiles();autosave();readAll();
 }
 function drawFiles(){
  $('files').innerHTML=S.files.map(x=>`<div class="fr"><span class="nm" title="${esc(x.name)}">📄 ${esc(x.name)}</span>${x.software?`<span class="st">${esc(x.software)}</span>`:''}${x.total?`<span class="prog"><i style="width:${Math.round(100*x.done/x.total)}%"></i></span>`:''}<span class="st ${x.st}">${esc(x.status)}</span><button class="del" type="button" title="הסרת הקובץ ותוצאותיו" onclick="removeFile('${x.id}')">✕</button></div>`).join('');
@@ -289,13 +296,141 @@ let busy=false;
 async function readAll(){
  if(busy)return;
  const code=$('p_code').value.trim();
- if(!code){toast('יש להקליד קוד משרדי');$('p_code').focus();return}
  const todo=S.files.filter(x=>PDFS[x.id]&&x.st!=='done');
  if(!todo.length){toast(S.files.length?'אין קבצים חדשים לקריאה. לקריאה חוזרת – להסיר ולהוסיף את הקובץ':'לא נבחרו קבצים');return}
- if(!window.PDFLib){toast('קריאת הדוח דורשת חיבור לאינטרנט');return}
  busy=true;$('readBtn').disabled=true;
- for(const x of todo){try{await readFile(x,code)}catch(e){x.status='הקריאה נכשלה: '+(e.message||e);x.st='err';drawFiles()}}
+ for(const x of todo){
+  try{
+   if(code&&window.PDFLib){try{await readFile(x,code);if(x.st==='done')continue}catch(e){}}
+   await readLocal(x);
+  }catch(e){x.status='הקריאה נכשלה: '+(e.message||e);x.st='err';drawFiles()}
+ }
  busy=false;$('readBtn').disabled=false;autosave();
+}
+
+// ---------- קריאה מקומית (בלי בינה מלאכותית): טקסט ה-PDF בדפדפן ----------
+const HEB_FIRST=['חדר','לובי','כניסה','חניון','מדרגות','פודסט','מסדרון','פרוזדור','משרד','משרדי','שירותים','מחסן','רמפה','מסעה','אזור','מבואה','חדרי','לובאי','מעבר','פיר','חלל'];
+function fixHeb(name){
+ name=name.replace(/\s+/g,' ').trim();
+ if(!/[֐-׿]/.test(name))return name;
+ const w=name.split(' ');if(w.length<2)return name;
+ const first=w[0].replace(/[^֐-׿]/g,''),last=w[w.length-1].replace(/[^֐-׿]/g,'');
+ if(HEB_FIRST.includes(last)&&!HEB_FIRST.includes(first))return w.reverse().join(' ');
+ return name;
+}
+const TYPE_WORDS=[['refuse',/אשפה/],['ramp_entry',/כניסה\s*לחניון|כניסה.*חניון|entrance.*park/i],['ramp',/רמפה|ramp/i],['parking',/חניון|חניה|מסעה|park/i],['stairs',/מדרגות|פודסט|stair/i],['lift_lobby',/מעליות|lift|elevator/i],['entrance_lobby',/לובי\s*(קרקע|כניסה)|כניסה|entrance/i],['floor_lobby',/לובי|מבואה|lobby/i],['corridor',/פרוזדור|מסדרון|corridor/i],['meeting',/ישיבות|meeting/i],['office',/משרד|office/i],['technical',/חשמל|תקשורת|משאבות|טכני|גנרטור|electrical|pump/i],['toilets',/שירותים|wc|toilet/i],['storage',/מחסן|storage/i]];
+function guessType(n){for(const [k,re] of TYPE_WORDS)if(re.test(n))return k;return 'other'}
+let pdfjsP=null;
+function loadPdfjs(){
+ if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+ if(!pdfjsP)pdfjsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(pdfjsLib)};s.onerror=()=>{pdfjsP=null;no(new Error('קריאת הדוח דורשת חיבור לאינטרנט'))};document.head.appendChild(s)});
+ return pdfjsP;
+}
+async function pdfLines(file){
+ const lib=await loadPdfjs();
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ const pages=[];
+ for(let p=1;p<=doc.numPages;p++){
+  const tc=await (await doc.getPage(p)).getTextContent();
+  const rows=[];
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=it.transform[5],x=it.transform[4];
+   let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,s:it.str})});
+  rows.sort((a,b)=>b.y-a.y);
+  pages.push(rows.map(r=>r.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()));
+ }
+ return pages;
+}
+const NUM='(-?\\d+(?:[.,]\\d+)?)';
+const nf=s=>s==null?null:num(String(s).replace(',','.'));
+function parseLocal(pages,fileName){
+ const out={software:null,project:null,luminaire_catalog:[],spaces:[]};
+ const all=pages.map(l=>l.join('\n')).join('\n');
+ if(/AGi32|Calculation Summary|Luminaire Schedule/i.test(all))out.software='AGi32';
+ else if(/DIALux\s*evo/i.test(all))out.software='DIALux evo';
+ else if(/DIALux/i.test(all))out.software='DIALux';
+ else if(/Relux/i.test(all))out.software='Relux';
+ const emFile=/חירום|emergency|escape|חרום/i.test(fileName);
+ // קטלוג גופים – טבלת נתונים טכניים: CRI, גוון, יעילות, הספק, שטף, דגם, מק"ט
+ pages.forEach((lines,pi)=>lines.forEach(l=>{
+  let m=l.match(/>?\s*(\d{2})\s+(\d{4})\s+(\d{2,3})\s+(\d{1,4})\s+(\d{3,6})\s+(.+?)\s+(\d{7,8})\b/);
+  if(m)out.luminaire_catalog.push({model:m[6].trim(),code:m[7],lumens:+m[5],watts:+m[4],cri:+m[1],page:pi+1});
+ }));
+ // דפי יצרן: מק"ט + שטף + CRI באותו עמוד
+ pages.forEach((lines,pi)=>{const t=lines.join(' ');const c=t.match(/(?:Technical data|מק"?ט\s*-?)\s*(\d{7,8})/);const lm=t.match(/Luminous flux\s*(\d{3,6})/i);const cri=t.match(/CRI\s*>?\s*(\d{2})/);
+  if(c&&lm&&!out.luminaire_catalog.some(x=>x.code===c[1]))out.luminaire_catalog.push({model:(t.match(/Technical data\s*\d+\s*[\d.]+\s*P\d\/\d\s*(.{0,40}?)(?:\s{2}|IP\d|אור|$)/)||[])[1]||c[1],code:c[1],lumens:+lm[1],watts:null,cri:cri?+cri[1]:null,page:pi+1})});
+ pages.forEach((lines,pi)=>{
+  const page=pi+1,txt=lines.join('\n');
+  const emPage=emFile||/חירום|emergency/i.test(lines.slice(0,25).join(' '));
+  // גופים בעמוד (Luminaire Schedule): כמות, תיאור, סידור, LLF, מק"ט, גובה
+  const lums=[];
+  lines.forEach(l=>{const m=l.match(/^(\d{1,4})\s+(.+?)\s+(Single|Point|Line|Array|Area|Row)\s+([\d.]+)\s+(\S+)/i);if(m)lums.push({model:m[2].trim(),code:(m[5].match(/\d{7,8}/)||[m[5]])[0],qty:+m[1],lumens:null})});
+  const add=(name,v)=>{name=fixHeb(name);if(!name||name.length>60)return;
+   out.spaces.push({name,page,kind:emPage?'emergency':'normal',space_type:guessType(name),luminaires:lums,avg:v.avg,min:v.min,max:v.max,min_avg:v.ua,min_max:v.mm,ugr:v.ugr??null,area:null,note:null})};
+  let found=0;const seenAvg=new Set();
+  const hasName=s=>/[A-Za-z֐-׿]/.test(s);
+  // AGi32 – שורת טבלת סיכום: שם Illuminance Lux ממוצע מקס מינ Min/Avg Min/Max
+  lines.forEach(l=>{const t=l.match(new RegExp('^(.*?)\\s*Illuminance\\s+Lux\\s+'+NUM+'\\s+'+NUM+'\\s+'+NUM+'\\s+'+NUM+'\\s+'+NUM+'(?:\\s|$)','i'));
+   if(t&&hasName(t[1])){found++;seenAvg.add(nf(t[2]));add(t[1].replace(/^(?:[\d.]+\s+){2,}/,''),{avg:nf(t[2]),max:nf(t[3]),min:nf(t[4]),ua:nf(t[5]),mm:nf(t[6])})}});
+  // AGi32 – בלוק "שם / Illuminance (Lux) / Average = … / Maximum = … / Minimum = … / Min/Avg Ratio = … / Min/Max Ratio = …"
+  // (בעמודים עם רשת נקודות המספרים של הרשת יושבים באותן שורות – מחפשים כל ערך בתוך השורות הבאות)
+  lines.forEach((l,i)=>{
+   if(!/Illuminance\s*\((?:Lux|Fc)\)/i.test(l))return;
+   const grab=(re)=>{for(let j=i;j<Math.min(lines.length,i+12);j++){const m=lines[j].match(re);if(m)return nf(m[1])}return null};
+   const avg=grab(new RegExp('Average\\s*=\\s*'+NUM,'i'));if(avg==null||seenAvg.has(avg))return;
+   let name=l.split(/Illuminance/i)[0].replace(/[\d.\s]+/g,' ').trim();
+   if(!hasName(name)&&i>0)name=lines[i-1].replace(/\b\d+(?:\.\d+)?\b/g,' ').trim();
+   if(!hasName(name))name='חלל ללא שם (עמ׳ '+page+')';
+   seenAvg.add(avg);found++;
+   add(name,{avg,max:grab(new RegExp('Maximum\\s*=\\s*'+NUM,'i')),min:grab(new RegExp('Minimum\\s*=\\s*'+NUM,'i')),ua:grab(new RegExp('Min/Avg Ratio\\s*=\\s*'+NUM,'i')),mm:grab(new RegExp('Min/Max Ratio\\s*=\\s*'+NUM,'i'))});
+  });
+  // DIALux / Relux – שורה עם Ē / Em / Eav ו-Emin (ניסיון כללי)
+  if(!found)lines.forEach((l,li)=>{
+   const a=l.match(new RegExp('(?:Ē|Em|Eav|Eavg|E\\s*avg|Average)\\s*[:=]?\\s*'+NUM+'\\s*lx','i'));if(!a)return;
+   const mi=l.match(new RegExp('Emin\\s*[:=]?\\s*'+NUM+'\\s*lx','i')),mx=l.match(new RegExp('Emax\\s*[:=]?\\s*'+NUM+'\\s*lx','i'));
+   const u=l.match(new RegExp('(?:Uo|U0|g1|Emin\\s*/\\s*(?:Ē|Em))\\s*[:=]?\\s*'+NUM,'i')),g=l.match(new RegExp('UGR\\s*[:=]?\\s*'+NUM,'i'));
+   let name=l.slice(0,a.index).replace(/[|:]/g,' ').trim();if(!name&&li>0)name=lines[li-1];
+   add(name||'חלל ללא שם',{avg:nf(a[1]),min:mi?nf(mi[1]):null,max:mx?nf(mx[1]):null,ua:u?nf(u[1]):null,mm:null,ugr:g?nf(g[1]):null})});
+ });
+ // שטף לגופים לפי הקטלוג
+ out.spaces.forEach(s=>s.luminaires.forEach(l=>{if(l.lumens==null){const c=out.luminaire_catalog.find(c=>sameLum(c,l));if(c)l.lumens=c.lumens}}));
+ return out;
+}
+async function readLocal(x){
+ x.status='קורא את טקסט הדוח…';x.st='';drawFiles();
+ const pages=await pdfLines(PDFS[x.id]);
+ const res=parseLocal(pages,x.name);
+ merge(x,[res]);
+ const cnt=S.rows.filter(r=>r.fid===x.id).length;
+ if(!pages.some(l=>l.length)){x.status='לא נמצא טקסט בקובץ (כנראה סרוק) – אפשר לקרוא בעזרת מנוי קלוד או להזין ידנית';x.st='err'}
+ else if(!cnt){x.status='לא זוהו חללים במבנה הדוח – אפשר לקרוא בעזרת מנוי קלוד או להזין ידנית';x.st='err'}
+ else{x.status=`נקראו ${cnt} חללים (קריאה ישירה – מומלץ לעבור על השמות והסוגים)`;x.st='done'}
+ drawFiles();render();autosave();
+}
+
+// ---------- קריאה בעזרת מנוי קלוד אישי: העתקה והדבקה ----------
+const CLAUDE_PROMPT=`מצורף דוח חישוב תאורה (DIALux, Relux, AGi32 או תוכנה אחרת). חלץ את תוצאות החישוב של כל חלל בדיוק כפי שמופיעות בדוח – בלי לחשב ובלי להמציא – והחזר JSON בלבד, בתוך בלוק קוד אחד, במבנה הזה:
+{"software":"שם התוכנה","project":"שם הפרויקט","luminaire_catalog":[{"model":"","code":"","lumens":0,"watts":0,"cri":0,"page":0}],"spaces":[{"name":"","page":0,"kind":"normal","space_type":"other","luminaires":[{"model":"","code":"","qty":0,"lumens":0}],"avg":0,"min":0,"max":0,"min_avg":0,"min_max":0,"ugr":null,"area":null,"note":null}]}
+כללים:
+- kind: "emergency" לחישוב תאורת חירום, אחרת "normal".
+- space_type אחד מאלה: parking (חניון/מסעה), ramp_entry (אזור הכניסה המקורה בסוף הרמפה), ramp (רמפה פתוחה), entrance_lobby (לובי כניסה/קרקע), lift_lobby (לובי מעליות), floor_lobby (לובי קומתי), corridor, stairs (מדרגות/פודסט), office, meeting, technical, toilets, refuse (אשפה), storage, other.
+- avg/min/max בלוקס; min_avg = אחידות Emin/Eavg; min_max = Emin/Emax; ugr אם מופיע.
+- שם חלל בעברית בסדר מילים נכון. ערך שלא מופיע – null. אותו חלל שמופיע פעמיים – פעם אחת.
+- luminaire_catalog: כל דגם גוף עם שטף אור בלומן, הספק ו-CRI.`;
+async function claudeCopy(){
+ try{await navigator.clipboard.writeText(CLAUDE_PROMPT);toast('ההנחיה הועתקה – בקלוד מצרפים את קובץ ה-PDF ומדביקים (Ctrl+V)')}
+ catch(e){$('cl_prompt').hidden=false;$('cl_prompt').value=CLAUDE_PROMPT;$('cl_prompt').select();toast('יש להעתיק את ההנחיה מהתיבה (Ctrl+C)')}
+ window.open('https://claude.ai/new','_blank','noopener');
+ $('cl_box').hidden=false;
+}
+function claudePaste(){
+ const t=$('cl_ans').value;const s=t.indexOf('{'),e=t.lastIndexOf('}');
+ let j=null;try{j=JSON.parse(t.slice(s,e+1))}catch(er){toast('לא נמצאה תשובה תקינה – יש להדביק את כל התשובה של קלוד');return}
+ if(!j||!Array.isArray(j.spaces)){toast('בתשובה לא נמצאה רשימת חללים');return}
+ const name=$('cl_name').value.trim()||'דוח שנקרא בקלוד';
+ const id=uid();S.files.push({id,name,status:'',st:'done',done:0,total:0,software:j.software||''});
+ const x=S.files[S.files.length-1];merge(x,[j]);x.status=`נקראו ${S.rows.filter(r=>r.fid===id).length} חללים (בעזרת קלוד)`;
+ $('cl_ans').value='';$('cl_name').value='';$('cl_box').hidden=true;drawFiles();render();autosave();toast('התוצאות נוספו לבדיקה');
 }
 async function readFile(x,code){
  x.status='מכין…';x.st='';drawFiles();
@@ -405,7 +540,7 @@ function inp(r,fld,cls,val){return `<input class="${cls||''}" data-id="${r.id}" 
 function rowHtml(r){
  const e=evalRow(r),N=r.kind==='normal';
  const uoCell=N?inp(r,'uo','n',r.uo!=null?f(r.uo,2):(e.uo!=null?f(e.uo,2):'')):`<b class="src" style="text-align:center;font-size:13px;color:inherit">${e.uo!=null?(e.uo>0?'1/'+Math.round(1/e.uo):'0'):'—'}</b><input class="n" data-id="${r.id}" data-f="max" value="${r.max!=null?f(r.max,1):''}" title="רמת הארה מרבית (לוקס)" placeholder="מקס׳">`;
- return `<tr><td>${inp(r,'name')}<span class="src">${esc(r.file||'הוזן ידנית')}${r.page?' · עמ׳ '+r.page:''}</span></td><td>${N?typeSel(r):'<span class="src">חירום</span>'}</td>
+ return `<tr><td>${inp(r,'name')}<span class="src">${esc(r.file||'הוזן ידנית')}${r.page?' · עמ׳ '+r.page:''}</span></td><td>${N?typeSel(r):'<span class="src">חירום</span>'}<button type="button" class="src" style="border:none;background:none;color:#0563C1;cursor:pointer;padding:2px 4px" data-kind="${r.id}" title="העברת השורה לטבלה השנייה">${N?'⇄ העברה לחירום':'⇄ העברה לרגילה'}</button></td>
  <td><textarea data-id="${r.id}" data-f="lum" rows="1">${esc(r.lum)}</textarea></td><td>${inp(r,'lumens','n')}</td>
  <td class="req">${esc(e.reqU)}</td><td class="req">${esc(e.reqAvg)}</td><td>${uoCell}</td><td>${inp(r,'avg','n',r.avg!=null?f(r.avg,2):'')}</td>
  <td>${N?inp(r,'min','n',r.min!=null?f(r.min,1):''):inp(r,'min','n',r.min!=null?f(r.min,2):'')}</td>
@@ -440,6 +575,7 @@ function upd(el,redraw){
 }
 document.addEventListener('click',e=>{
  const d=e.target.closest('[data-dec]');if(d){const r=S.rows.find(x=>x.id===d.dataset.dec);r.dec=r.dec==='auto'?'ok':r.dec==='ok'?'no':'auto';autosave();render();return}
+ const k=e.target.closest('[data-kind]');if(k){const r=S.rows.find(x=>x.id===k.dataset.kind);r.kind=r.kind==='normal'?'emergency':'normal';if(r.kind==='normal'&&!typeOf(r.type))r.type=guessType(r.name);autosave();render();return}
  const m=e.target.closest('[data-rm]');if(m){S.rows=S.rows.filter(x=>x.id!==m.dataset.rm);autosave();render()}
 });
 function addRow(kind){S.rows.push({id:uid(),fid:'',file:'',kind,name:kind==='normal'?'חלל חדש':'חלל חדש – חירום',page:null,type:'other',lum:'',lumRaw:[],lumens:'',avg:null,min:null,max:null,uo:null,mm:null,ugr:null,area:null,note:'',dec:'auto'});autosave();render()}
