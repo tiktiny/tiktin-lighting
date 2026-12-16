@@ -209,9 +209,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--red);box-shadow:0 0 0
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="../tiktin-tools/pdf.js"></script>
 <script>
-const VER='1.2', VDATE='16.12.2026';
+const VER='1.3', VDATE='16.12.2026';
 const API='https://wiwdszhdjnzyrbxxakbm.supabase.co/functions/v1/lighting-extract';
 const APIKEY='sb_publishable_uB5C7kIPCY3VlQOrczPpag_rsR1PnBq';
 const CHUNK=8, PAR=3;
@@ -644,13 +644,11 @@ function exportWord(){
  dl(new Blob([mht],{type:'application/msword'}),fname('doc'));toast('קובץ Word הורד');
 }
 async function exportPDF(){
- if(!window.html2pdf){toast('ייצוא PDF דורש חיבור לאינטרנט');return}
- toast('מכין PDF…');const app=$('app'),z=app.style.zoom;app.style.zoom=1;
+ if(!window.tkPdf){toast('ייצוא PDF דורש חיבור לאינטרנט');return}
+ toast('מכין PDF…');
  const node=$('doc').cloneNode(true);node.style.boxShadow='none';node.style.border='none';node.style.width='1120px';
- const hold=document.createElement('div');hold.style.cssText='position:fixed;left:-14000px;top:0;width:1120px;background:#fff';hold.appendChild(node);document.body.appendChild(hold);
- try{await html2pdf().set({margin:[7,7,7,7],filename:fname('pdf'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,useCORS:true,windowWidth:1120},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['tr','h4']}}).from(node).save();toast('קובץ PDF הורד')}
+ try{await tkPdf(node,{width:1120,landscape:true,margin:7,filename:fname('pdf')});toast('קובץ PDF הורד')}
  catch(e){toast('ייצוא PDF נכשל')}
- finally{hold.remove();app.style.zoom=z}
 }
 
 // ---------- לשוניות וזום ----------
